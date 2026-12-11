@@ -7,9 +7,9 @@ $customConfig = file_exists($customConfigFile) ? require $customConfigFile : [];
 $serverHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '';
 $isLocal = (strpos($serverHost, 'localhost') !== false || strpos($serverHost, '127.0.0.1') !== false || php_sapi_name() === 'cli');
 
-$defaultHost = $isLocal ? 'localhost' : 'mycinen620.mysql.db';
-$defaultUser = $isLocal ? 'root' : 'mycinen620';
-$defaultPass = $isLocal ? '' : 'j6phlphi1UdROheq';
+$defaultHost = $isLocal ? 'localhost' : '';
+$defaultUser = $isLocal ? 'root' : '';
+$defaultPass = '';
 
 return [
     'db' => [
@@ -24,7 +24,7 @@ return [
         ]
     ],
     'jwt' => [
-        'secret'     => getenv('JWT_SECRET') ?: ($customConfig['jwt']['secret'] ?? 'MyCine_JWT_Super_Secret_Key_2026_TM_Security_32Bytes!'),
+        'secret'     => getenv('JWT_SECRET') ?: ($customConfig['jwt']['secret'] ?? ''),
         'algorithm'  => 'HS256',
         'expiration' => 3600, // 1 heure en secondes
         'issuer'     => 'mycine_app'
