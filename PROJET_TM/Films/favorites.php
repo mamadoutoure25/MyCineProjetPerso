@@ -71,6 +71,53 @@ try {
             break;
 
         case 'POST':
+            if (($input['action'] ?? '') === 'import' || (isset($input['favorites']) && is_array($input['favorites']))) {
+                $items = $input['favorites'] ?? [];
+                if (!is_array($items)) {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'message' => 'Format de liste invalide']);
+                    exit;
+                }
+
+                $pdo->beginTransaction();
+                $stmt = $pdo->prepare('INSERT IGNORE INTO favorites (user_id, tmdb_id, media_type) VALUES (?, ?, ?)');
+                $imported = 0;
+                $skipped = 0;
+                $invalid = 0;
+
+                foreach ($items as $item) {
+                    if (!is_array($item)) {
+                        $invalid++;
+                        continue;
+                    }
+                    $filmId = filter_var($item['tmdb_id'] ?? $item['film_id'] ?? $item['id'] ?? 0, FILTER_VALIDATE_INT);
+                    $rawType = preg_replace('/[^a-z]/', '', (string) ($item['media_type'] ?? 'movie'));
+                    $mediaType = in_array($rawType, ['movie', 'tv'], true) ? $rawType : 'movie';
+
+                    if (!$filmId || $filmId <= 0) {
+                        $invalid++;
+                        continue;
+                    }
+
+                    $stmt->execute([$userId, $filmId, $mediaType]);
+                    if ($stmt->rowCount() > 0) {
+                        $imported++;
+                    } else {
+                        $skipped++;
+                    }
+                }
+
+                $pdo->commit();
+                echo json_encode([
+                    'success' => true,
+                    'imported' => $imported,
+                    'skipped' => $skipped,
+                    'invalid' => $invalid,
+                    'message' => "$imported favori(s) importé(s), $skipped déjà présent(s)"
+                ]);
+                exit;
+            }
+
             $filmId    = filter_var($input['film_id'] ?? 0, FILTER_VALIDATE_INT);
             $mediaType = preg_replace('/[^a-z]/', '', $input['media_type'] ?? 'movie');
 

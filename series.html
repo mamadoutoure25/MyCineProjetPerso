@@ -195,15 +195,19 @@
                         <select id="filter-genre" class="premium-select">
                             <option value="">Tous les genres</option>
                             <option value="10759">Action & Aventure</option>
+                            <option value="10763">Actualités</option>
                             <option value="16">Animation</option>
                             <option value="35">Comédie</option>
                             <option value="80">Crime</option>
                             <option value="99">Documentaire</option>
                             <option value="18">Drame</option>
+                            <option value="10762">Enfants</option>
                             <option value="10751">Familial</option>
+                            <option value="10766">Feuilleton</option>
+                            <option value="10768">Guerre & Politique</option>
                             <option value="9648">Mystère</option>
                             <option value="10765">Science-Fiction & Fantastique</option>
-                            <option value="10768">Guerre & Politique</option>
+                            <option value="10767">Talk-show</option>
                             <option value="37">Western</option>
                         </select>
                     </div>
@@ -234,18 +238,28 @@
                         <label class="filter-label">Origine</label>
                         <select id="filter-origin" class="premium-select">
                             <option value="">Tous les pays</option>
+                            <option value="BE">Belgique</option>
                             <option value="US">États-Unis</option>
                             <option value="FR">France</option>
+                            <option value="IR">Iran</option>
+                            <option value="TR">Turquie</option>
                             <option value="GB">Royaume-Uni</option>
-                            <option value="ES">Espagne</option>
                             <option value="KR">Corée du Sud</option>
                             <option value="JP">Japon</option>
                             <option value="CN">Chine</option>
                             <option value="IN">Inde</option>
-                            <option value="TR">Turquie</option>
+                            <option value="DZ">Algérie</option>
+                            <option value="MA">Maroc</option>
+                            <option value="NG">Nigeria</option>
+                            <option value="CI">Côte d'Ivoire</option>
+                            <option value="CM">Cameroun</option>
+                            <option value="SN">Sénégal</option>
+                            <option value="ES">Espagne</option>
+                            <option value="CA">Canada</option>
+                            <option value="DE">Allemagne</option>
+                            <option value="IT">Italie</option>
                             <option value="MX">Mexique</option>
-                            <option value="AR|CO|CL|PE|VE">Amérique Latine</option>
-                            <option value="ZA|NG|SN|GH|MA|EG|KE|CI">Afrique (Sélection)</option>
+                            <option value="ZA">Afrique du Sud</option>
                         </select>
                     </div>
 
@@ -290,15 +304,29 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="lane-title mb-0">TOP PAR PAYS</div>
                 <select id="country-select" class="premium-select border-secondary text-theme" style="width: auto; padding: 4px 12px; font-size: 0.9rem;" onchange="loadCountrySeries(this.value)">
+                    <option value="BE">Belgique</option>
                     <option value="FR">France</option>
+                    <option value="IR">Iran</option>
+                    <option value="TR">Turquie</option>
                     <option value="US">États-Unis</option>
                     <option value="GB">Royaume-Uni</option>
                     <option value="KR">Corée du Sud</option>
                     <option value="JP">Japon</option>
+                    <option value="CN">Chine</option>
+                    <option value="IN">Inde</option>
+                    <option value="DZ">Algérie</option>
+                    <option value="MA">Maroc</option>
+                    <option value="NG">Nigeria</option>
+                    <option value="CI">Côte d'Ivoire</option>
+                    <option value="CM">Cameroun</option>
+                    <option value="SN">Sénégal</option>
                     <option value="ES">Espagne</option>
                     <option value="CA">Canada</option>
                     <option value="DE">Allemagne</option>
-                    <option value="BE">Belgique</option>
+                    <option value="IT">Italie</option>
+                    <option value="MX">Mexique</option>
+                    <option value="ZA">Afrique du Sud</option>
+
                 </select>
             </div>
             <button class="btn btn-link text-accent fw-bold text-decoration-none small" onclick="loadMore('country-series')">VOIR PLUS <i class="ph ph-plus"></i></button>

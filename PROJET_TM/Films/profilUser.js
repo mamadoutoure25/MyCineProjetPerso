@@ -389,7 +389,178 @@ window.filtrerMediaType = filtrerMediaType;
 window.appliquerFiltresActeurs = appliquerFiltresActeurs;
 window.appliquerFiltres = appliquerFiltres;
 
-document.addEventListener("DOMContentLoaded", initialiserProfil);
+function getAuthHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = ETAT.user && (ETAT.user.token || ETAT.user.jwt);
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+}
+
+function exporterFavoris() {
+    const favorites = (ETAT.favorites || []).filter(Boolean).map(item => ({
+        tmdb_id: item.id,
+        media_type: item.media_type === 'tv' ? 'tv' : 'movie',
+        title: item.title || item.name || ''
+    }));
+
+    const favoriteActors = (ETAT.acteursFavorisDetails || []).filter(Boolean).map(actor => ({
+        tmdb_id: actor.id,
+        name: actor.name || ''
+    }));
+
+    if (favorites.length === 0 && favoriteActors.length === 0) {
+        notify("Aucun favori à exporter.", "warning");
+        return;
+    }
+
+    const payload = {
+        app: "MyCiné",
+        version: 1,
+        exported_at: new Date().toISOString(),
+        favorites,
+        favorite_actors: favoriteActors
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mycine-favoris-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    notify(`Export réussi : ${favorites.length} favori(s) et ${favoriteActors.length} acteur(s).`, "success");
+}
+
+async function importerFavoris(file) {
+    if (!file) return;
+
+    let parsed;
+    try {
+        const text = await file.text();
+        parsed = JSON.parse(text);
+    } catch (e) {
+        notify("Fichier JSON invalide ou illisible.", "danger");
+        return;
+    }
+
+    const rawFavorites = Array.isArray(parsed)
+        ? parsed
+        : (Array.isArray(parsed?.favorites) ? parsed.favorites : []);
+    const rawActors = Array.isArray(parsed?.favorite_actors) ? parsed.favorite_actors : [];
+
+    const favorites = rawFavorites
+        .map(item => {
+            if (!item || typeof item !== 'object') return null;
+            const tmdbId = Number(item.tmdb_id ?? item.film_id ?? item.id);
+            if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+            return {
+                tmdb_id: tmdbId,
+                media_type: item.media_type === 'tv' ? 'tv' : 'movie'
+            };
+        })
+        .filter(Boolean);
+
+    const favoriteActors = rawActors
+        .map(actor => {
+            if (!actor || typeof actor !== 'object') return null;
+            const tmdbId = Number(actor.tmdb_id ?? actor.actor_id ?? actor.id);
+            if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+            return {
+                tmdb_id: tmdbId,
+                name: String(actor.name ?? actor.nom ?? actor.actor_name ?? '').trim() || 'Acteur Inconnu'
+            };
+        })
+        .filter(Boolean);
+
+    if (favorites.length === 0 && favoriteActors.length === 0) {
+        notify("Aucun favori valide trouvé dans le fichier.", "warning");
+        return;
+    }
+
+    const uid = ETAT.user && (ETAT.user.userId || ETAT.user.id);
+    const importBtn = document.getElementById("import-favorites-btn");
+    if (importBtn) importBtn.disabled = true;
+
+    try {
+        let importedFavs = 0;
+        let skippedFavs = 0;
+        let importedActors = 0;
+        let skippedActors = 0;
+
+        if (favorites.length > 0) {
+            const res = await fetch('favorites.php', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ action: 'import', favorites })
+            }).then(r => r.json());
+
+            if (!res.success) {
+                throw new Error(res.message || "Erreur lors de l'import des favoris");
+            }
+            importedFavs = res.imported || 0;
+            skippedFavs = res.skipped || 0;
+        }
+
+        if (favoriteActors.length > 0) {
+            const resActors = await fetch('favorite-actors.php', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ action: 'import', user_id: uid, favorite_actors: favoriteActors })
+            }).then(r => r.json());
+
+            if (!resActors.success) {
+                throw new Error(resActors.message || "Erreur lors de l'import des acteurs");
+            }
+            importedActors = resActors.imported || 0;
+            skippedActors = resActors.skipped || 0;
+        }
+
+        cacheContenu.clear();
+        await chargerToutesLesListes();
+
+        const parts = [];
+        if (favorites.length > 0) {
+            parts.push(`${importedFavs} favori(s) ajouté(s) (${skippedFavs} déjà présent(s))`);
+        }
+        if (favoriteActors.length > 0) {
+            parts.push(`${importedActors} acteur(s) ajouté(s) (${skippedActors} déjà présent(s))`);
+        }
+        notify(`Import terminé : ${parts.join(', ')}.`, "success");
+    } catch (e) {
+        console.error(e);
+        notify(e.message || "Erreur lors de l'importation.", "danger");
+    } finally {
+        if (importBtn) importBtn.disabled = false;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    initialiserProfil();
+
+    const exportBtn = document.getElementById("export-favorites");
+    const importBtn = document.getElementById("import-favorites-btn");
+    const importInput = document.getElementById("import-favorites-input");
+
+    if (exportBtn) {
+        exportBtn.addEventListener("click", exporterFavoris);
+    }
+    if (importBtn && importInput) {
+        importBtn.addEventListener("click", () => importInput.click());
+        importInput.addEventListener("change", async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+                await importerFavoris(file);
+            }
+            importInput.value = "";
+        });
+    }
+});
 
 // Auto-rafraîchissement lors du retour sur la page (Back/Forward cache & changement d'onglet)
 window.addEventListener("pageshow", (event) => {

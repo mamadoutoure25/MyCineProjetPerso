@@ -111,6 +111,65 @@ try {
             break;
 
         case 'POST':
+            if (($input['action'] ?? '') === 'import' || (isset($input['favorite_actors']) && is_array($input['favorite_actors']))) {
+                $actors = $input['favorite_actors'] ?? [];
+                if (!is_array($actors)) {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'message' => 'Format de liste invalide']);
+                    exit;
+                }
+
+                $pdo->beginTransaction();
+                $selectStmt = $pdo->prepare('SELECT id FROM Acteurs WHERE tmdb_id = ?');
+                $insertActorStmt = $pdo->prepare('INSERT INTO Acteurs (tmdb_id, nom) VALUES (?, ?)');
+                $insertFavStmt = $pdo->prepare('INSERT IGNORE INTO favorite_actors (user_id, acteur_id) VALUES (?, ?)');
+
+                $imported = 0;
+                $skipped = 0;
+                $invalid = 0;
+
+                foreach ($actors as $item) {
+                    if (!is_array($item)) {
+                        $invalid++;
+                        continue;
+                    }
+                    $actorTmdbId = filter_var($item['tmdb_id'] ?? $item['actor_id'] ?? $item['id'] ?? 0, FILTER_VALIDATE_INT);
+                    $actorName = trim((string) ($item['name'] ?? $item['nom'] ?? $item['actor_name'] ?? '')) ?: 'Acteur Inconnu';
+
+                    if (!$actorTmdbId || $actorTmdbId <= 0) {
+                        $invalid++;
+                        continue;
+                    }
+
+                    $selectStmt->execute([$actorTmdbId]);
+                    $actorResult = $selectStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if (!$actorResult) {
+                        $insertActorStmt->execute([$actorTmdbId, $actorName]);
+                        $actorId = $pdo->lastInsertId();
+                    } else {
+                        $actorId = $actorResult['id'];
+                    }
+
+                    $insertFavStmt->execute([$userId, $actorId]);
+                    if ($insertFavStmt->rowCount() > 0) {
+                        $imported++;
+                    } else {
+                        $skipped++;
+                    }
+                }
+
+                $pdo->commit();
+                echo json_encode([
+                    'success' => true,
+                    'imported' => $imported,
+                    'skipped' => $skipped,
+                    'invalid' => $invalid,
+                    'message' => "$imported acteur(s) importé(s), $skipped déjà présent(s)"
+                ]);
+                exit;
+            }
+
             $actorTmdbId = filter_var($input['actor_id'] ?? 0, FILTER_VALIDATE_INT);
             $actorName = isset($input['actor_name']) ? trim($input['actor_name']) : 'Acteur Inconnu';
 
